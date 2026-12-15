@@ -1,5 +1,7 @@
 # 🤖 ERP AI Integration — Smart Sales Recommendations
 
+[![CI](https://github.com/Mustafa-AbdElAziz-Mohamed/erp_ai_integration/actions/workflows/ci.yml/badge.svg)](https://github.com/Mustafa-AbdElAziz-Mohamed/erp_ai_integration/actions/workflows/ci.yml)
+
 ## What This Project Does
 Integrates AI into an ERP workflow (Odoo-style).  
 When a sales rep opens a customer record, the system automatically provides:
