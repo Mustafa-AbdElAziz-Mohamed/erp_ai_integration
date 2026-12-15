@@ -45,7 +45,7 @@ All delivered via a **REST API** that any ERP system (Odoo, SAP, etc.) can call.
 
 ### Step 1: Train the models
 ```bash
-pip install scikit-learn pandas numpy matplotlib seaborn flask
+pip install -r requirements.txt
 python erp_ai.py
 ```
 
@@ -94,7 +94,7 @@ curl -X POST http://localhost:5001/api/v1/recommend \
 ### Model 1: Churn Predictor (Random Forest)
 - **Input**: tenure, total spent, orders, satisfaction, tier, industry
 - **Output**: probability of churn (0–1) + risk level
-- **Accuracy**: ~80%
+- **Accuracy**: ~80% (on synthetic data whose churn labels are generated from a hand-written formula over the training features — a workflow demonstration, not a real-world performance claim)
 
 ### Model 2: Discount Optimizer (Gradient Boosting)
 - **Input**: customer profile + product quantity
@@ -131,3 +131,5 @@ def _onchange_partner_ai_recommendations(self):
 ## Author
 Mustafa Abdelaziz — AI & Data Engineer | Odoo Developer
 https://github.com/Mustafa-AbdElAziz-Mohamed
+
+> **Data disclosure:** all customer data in this project is synthetic/demo data generated in `erp_ai.py`; the reported metrics are on that synthetic data and do not represent production performance.

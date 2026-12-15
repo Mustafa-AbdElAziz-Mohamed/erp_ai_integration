@@ -8,13 +8,15 @@ Run: python erp_api.py
 """
 
 from flask import Flask, request, jsonify
+import os
 import pickle
 import numpy as np
 
 app = Flask(__name__)
 
 def load_models():
-    with open('erp_ai_models.pkl', 'rb') as f:
+    model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'erp_ai_models.pkl')
+    with open(model_path, 'rb') as f:
         return pickle.load(f)
 
 try:
@@ -26,8 +28,10 @@ try:
     purchase_matrix = bundle['purchase_matrix']
     products        = bundle['products']
     MODEL_LOADED    = True
-except:
+    MODEL_ERROR     = None
+except Exception as exc:  # keep API up so /health can report the problem
     MODEL_LOADED = False
+    MODEL_ERROR  = f'{type(exc).__name__}: {exc}'
 
 
 def get_recommendations(customer_row, top_n=3):
@@ -42,7 +46,8 @@ def get_recommendations(customer_row, top_n=3):
 
 @app.route('/api/v1/health', methods=['GET'])
 def health():
-    return jsonify({'status': 'ok', 'model_loaded': MODEL_LOADED})
+    status = 'ok' if MODEL_LOADED else 'degraded'
+    return jsonify({'status': status, 'model_loaded': MODEL_LOADED, 'model_error': MODEL_ERROR}), (200 if MODEL_LOADED else 503)
 
 
 @app.route('/api/v1/recommend', methods=['POST'])
@@ -55,8 +60,8 @@ def recommend():
     if not MODEL_LOADED:
         return jsonify({'error': 'Models not loaded. Run erp_ai.py first.'}), 500
 
-    data = request.get_json()
-    if not data:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
         return jsonify({'error': 'JSON body required'}), 400
 
     required = ['customer_id', 'tenure_months', 'total_spent', 'num_orders',
@@ -64,6 +69,13 @@ def recommend():
     missing  = [k for k in required if k not in data]
     if missing:
         return jsonify({'error': f'Missing fields: {missing}'}), 400
+
+    numeric = ['tenure_months', 'total_spent', 'num_orders', 'last_order_days', 'satisfaction']
+    bad = [k for k in numeric if not isinstance(data[k], (int, float)) or isinstance(data[k], bool)]
+    if bad:
+        return jsonify({'error': f'Fields must be numbers: {bad}'}), 400
+    if not all(isinstance(data[k], str) for k in ('customer_id', 'tier', 'industry')):
+        return jsonify({'error': 'customer_id, tier and industry must be strings'}), 400
 
     # Encode categoricals
     try:
@@ -117,4 +129,4 @@ if __name__ == '__main__':
     print("         \"total_spent\":50000,\"num_orders\":15,")
     print("         \"last_order_days\":30,\"satisfaction\":4,")
     print("         \"tier\":\"Gold\",\"industry\":\"Technology\"}'")
-    app.run(debug=True, port=5001)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', port=5001)
